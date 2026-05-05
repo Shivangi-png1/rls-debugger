@@ -2,6 +2,8 @@
 
 A Supabase Row Level Security policy debugger powered by Claude AI.
 
+**Live:** https://rls-debugger.vercel.app
+
 ## Setup
 
 1. Set your Anthropic API key:
