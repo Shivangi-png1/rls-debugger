@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RLS Debugger</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #1a1a1a;
+      --surface: #242424;
+      --surface2: #2e2e2e;
+      --border: #383838;
+      --green: #3ECF8E;
+      --green-dim: rgba(62, 207, 142, 0.12);
+      --green-hover: #2db97a;
+      --text: #e8e8e8;
+      --muted: #888;
+      --red: #f87171;
+      --yellow: #fbbf24;
+    }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      min-height: 100vh;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 20px 32px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .logo-icon {
+      width: 32px;
+      height: 32px;
+      background: var(--green);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    header h1 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.3px;
+    }
+
+    .badge {
+      margin-left: auto;
+      font-size: 10px;
+      color: var(--muted);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 3px 10px;
+      letter-spacing: 0.3px;
+    }
+
+    .badge span { color: var(--green); }
+
+    /* ── Main layout ── */
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 28px 32px 60px;
+    }
+
+    section-title {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    /* ── Examples ── */
+    .examples-section { margin-bottom: 28px; }
+
+    .examples-grid {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .example-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 16px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      text-align: left;
+    }
+
+    .example-chip:hover {
+      border-color: var(--green);
+      background: var(--green-dim);
+    }
+
+    .example-chip .chip-label {
+      font-size: 11px;
+      color: var(--green);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .example-chip .chip-desc {
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    /* ── Input grid ── */
+    .input-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 768px) {
+      .input-grid { grid-template-columns: 1fr; }
+    }
+
+    .field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 8px;
+    }
+
+    textarea {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      line-height: 1.6;
+      padding: 14px 16px;
+      resize: vertical;
+      min-height: 180px;
+      transition: border-color 0.15s;
+      outline: none;
+    }
+
+    textarea:focus { border-color: var(--green); }
+    textarea::placeholder { color: #555; }
+
+    /* ── Controls row ── */
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .field-inline label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-right: 10px;
+      font-weight: 600;
+    }
+
+    select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      padding: 9px 14px;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.15s;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 32px;
+    }
+
+    select:focus { border-color: var(--green); }
+
+    .btn-debug {
+      margin-left: auto;
+      background: var(--green);
+      color: #0a0a0a;
+      border: none;
+      border-radius: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 24px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      letter-spacing: 0.2px;
+    }
+
+    .btn-debug:hover:not(:disabled) { background: var(--green-hover); }
+    .btn-debug:active:not(:disabled) { transform: scale(0.98); }
+    .btn-debug:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ── Loading ── */
+    #loading {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      padding: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 24px;
+      color: var(--green);
+      font-size: 13px;
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--border);
+      border-top-color: var(--green);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Error ── */
+    #error-box {
+      display: none;
+      background: rgba(248, 113, 113, 0.08);
+      border: 1px solid rgba(248, 113, 113, 0.3);
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin-bottom: 24px;
+      color: var(--red);
+      font-size: 12px;
+    }
+
+    /* ── Results ── */
+    #results { display: none; }
+
+    .results-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .results-header h2 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .confidence-badge {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      padding: 3px 9px;
+      border-radius: 20px;
+    }
+
+    .confidence-high { background: rgba(62,207,142,0.15); color: var(--green); border: 1px solid rgba(62,207,142,0.3); }
+    .confidence-medium { background: rgba(251,191,36,0.1); color: var(--yellow); border: 1px solid rgba(251,191,36,0.3); }
+    .confidence-low { background: rgba(248,113,113,0.1); color: var(--red); border: 1px solid rgba(248,113,113,0.3); }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .cards-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface2);
+    }
+
+    .card-icon {
+      font-size: 14px;
+      width: 20px;
+      text-align: center;
+    }
+
+    .card-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+    }
+
+    .card-body { padding: 16px; }
+
+    .card-body p {
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    /* code card */
+    .code-card-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface2);
+    }
+
+    .copy-btn {
+      margin-left: auto;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      padding: 4px 10px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+      letter-spacing: 0.3px;
+    }
+
+    .copy-btn:hover { border-color: var(--green); color: var(--green); }
+    .copy-btn.copied { color: var(--green); border-color: var(--green); }
+
+    pre {
+      margin: 0;
+      padding: 16px;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      line-height: 1.6;
+      color: #c9d1d9;
+      background: #161616;
+    }
+
+    /* changes list */
+    .changes-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 16px;
+    }
+
+    .changes-list li {
+      display: flex;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .changes-list li::before {
+      content: '→';
+      color: var(--green);
+      flex-shrink: 0;
+      font-weight: 700;
+    }
+
+    /* tests list */
+    .tests-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 16px;
+    }
+
+    .test-item {
+      background: #161616;
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 11px;
+      color: #c9d1d9;
+      font-family: 'JetBrains Mono', monospace;
+      border-left: 2px solid var(--green);
+      word-break: break-all;
+      white-space: pre-wrap;
+    }
+
+    /* root cause banner */
+    .root-cause-banner {
+      background: rgba(62,207,142,0.06);
+      border: 1px solid rgba(62,207,142,0.2);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--green);
+    }
+
+    .root-cause-label {
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      font-size: 10px;
+      margin-bottom: 4px;
+      opacity: 0.7;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-icon">🔐</div>
+  <h1>RLS Debugger</h1>
+  <div class="badge">powered by <span>Claude</span></div>
+</header>
+
+<main>
+
+  <!-- Examples -->
+  <div class="examples-section">
+    <section-title>Quick Examples</section-title>
+    <div class="examples-grid">
+      <button class="example-chip" onclick="loadExample(0)">
+        <div class="chip-label">Example 1</div>
+        <div class="chip-desc">Users can only read their own rows</div>
+      </button>
+      <button class="example-chip" onclick="loadExample(1)">
+        <div class="chip-label">Example 2</div>
+        <div class="chip-desc">Admins read all, users read own</div>
+      </button>
+      <button class="example-chip" onclick="loadExample(2)">
+        <div class="chip-label">Example 3</div>
+        <div class="chip-desc">Public read, authenticated write</div>
+      </button>
+    </div>
+  </div>
+
+  <!-- Inputs -->
+  <div class="input-grid">
+    <div class="field">
+      <label for="policy">Your RLS Policy</label>
+      <textarea id="policy" placeholder="CREATE POLICY &quot;users_select_own&quot;
+ON public.profiles
+FOR SELECT
+USING (auth.uid() = user_id);"></textarea>
+    </div>
+    <div class="field">
+      <label for="query">Failing Query + Context</label>
+      <textarea id="query" placeholder="-- Query that is failing:
+SELECT * FROM profiles WHERE id = '123';
+
+-- Error or unexpected result:
+-- Returns 0 rows even though the row exists
+-- Role: authenticated, user_id matches auth.uid()"></textarea>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="field-inline">
+      <label for="role">Role</label>
+      <select id="role">
+        <option value="anon">anon</option>
+        <option value="authenticated" selected>authenticated</option>
+        <option value="service_role">service_role</option>
+      </select>
+    </div>
+    <button class="btn-debug" id="debug-btn" onclick="debugPolicy()">Debug with AI</button>
+  </div>
+
+  <!-- Loading -->
+  <div id="loading">
+    <div class="spinner"></div>
+    Agent analyzing your policy...
+  </div>
+
+  <!-- Error -->
+  <div id="error-box"></div>
+
+  <!-- Results -->
+  <div id="results">
+    <div class="results-header">
+      <h2>Analysis</h2>
+      <div id="confidence-badge" class="confidence-badge"></div>
+    </div>
+    <div class="cards-grid">
+
+      <!-- Card 1: Explanation -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">💡</span>
+          <span class="card-title">Problem Explanation</span>
+        </div>
+        <div class="card-body">
+          <p id="result-explanation"></p>
+          <div id="result-root-cause" class="root-cause-banner" style="display:none">
+            <div class="root-cause-label">Root Cause</div>
+            <div id="result-root-cause-text"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: Fixed Policy -->
+      <div class="card">
+        <div class="code-card-header card-header">
+          <span class="card-icon">✅</span>
+          <span class="card-title">Fixed Policy</span>
+          <button class="copy-btn" id="copy-btn" onclick="copyPolicy()">Copy</button>
+        </div>
+        <pre id="result-fixed-policy"></pre>
+      </div>
+
+      <!-- Card 3: What Changed -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">📝</span>
+          <span class="card-title">What Changed</span>
+        </div>
+        <ul class="changes-list" id="result-changes"></ul>
+      </div>
+
+      <!-- Card 4: Tests -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">🧪</span>
+          <span class="card-title">Suggested Tests</span>
+        </div>
+        <div class="tests-list" id="result-tests"></div>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<script>
+  const EXAMPLES = [
+    {
+      policy: `CREATE POLICY "users_select_own"
+ON public.profiles
+FOR SELECT
+TO authenticated
+USING (user_id = auth.uid());`,
+      query: `-- Query:
+SELECT * FROM profiles;
+
+-- Problem: Returns 0 rows even when the user has a profile.
+-- Expected: Should return the current user's profile row.`,
+      role: 'authenticated',
+    },
+    {
+      policy: `CREATE POLICY "read_policy"
+ON public.documents
+FOR SELECT
+USING (
+  role() = 'admin' OR owner_id = auth.uid()
+);`,
+      query: `-- Query run as an admin user:
+SELECT * FROM documents;
+
+-- Problem: Admin users get 0 rows returned.
+-- Note: role is stored in a separate "user_roles" table,
+-- not in JWT claims. auth.jwt()->>'role' is undefined.`,
+      role: 'authenticated',
+    },
+    {
+      policy: `CREATE POLICY "public_read"
+ON public.posts
+FOR SELECT
+USING (published = true);
+
+CREATE POLICY "auth_insert"
+ON public.posts
+FOR INSERT
+TO authenticated
+WITH CHECK (author_id = auth.uid());`,
+      query: `-- Unauthenticated insert attempt:
+INSERT INTO posts (title, body, author_id)
+VALUES ('Hello', 'World', null);
+
+-- Problem: Insert succeeds for anon role — should be blocked.
+-- RLS is enabled on the table.`,
+      role: 'anon',
+    },
+  ];
+
+  function loadExample(idx) {
+    const ex = EXAMPLES[idx];
+    document.getElementById('policy').value = ex.policy;
+    document.getElementById('query').value = ex.query;
+    document.getElementById('role').value = ex.role;
+    hideResults();
+  }
+
+  function hideResults() {
+    document.getElementById('results').style.display = 'none';
+    document.getElementById('error-box').style.display = 'none';
+  }
+
+  async function debugPolicy() {
+    const policy = document.getElementById('policy').value.trim();
+    const query = document.getElementById('query').value.trim();
+    const role = document.getElementById('role').value;
+
+    if (!policy || !query) {
+      showError('Please fill in both the RLS policy and the failing query.');
+      return;
+    }
+
+    setLoading(true);
+    hideResults();
+
+    try {
+      const res = await fetch('/api/debug', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ policy, query, role }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok || data.error) {
+        showError(data.error || `Server error: ${res.status}`);
+        return;
+      }
+
+      renderResults(data);
+    } catch (err) {
+      showError('Network error — is the API running?');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function renderResults(data) {
+    // Confidence badge
+    const badge = document.getElementById('confidence-badge');
+    const conf = (data.confidence || 'medium').toLowerCase();
+    badge.textContent = conf + ' confidence';
+    badge.className = 'confidence-badge confidence-' + conf;
+
+    // Explanation
+    document.getElementById('result-explanation').textContent = data.explanation || '—';
+
+    // Root cause
+    const rcBox = document.getElementById('result-root-cause');
+    const rcText = document.getElementById('result-root-cause-text');
+    if (data.root_cause) {
+      rcText.textContent = data.root_cause;
+      rcBox.style.display = 'block';
+    } else {
+      rcBox.style.display = 'none';
+    }
+
+    // Fixed policy
+    document.getElementById('result-fixed-policy').textContent = data.fixed_policy || '—';
+
+    // Changes
+    const changesList = document.getElementById('result-changes');
+    changesList.innerHTML = '';
+    const changes = Array.isArray(data.changes) ? data.changes : [];
+    if (changes.length === 0) {
+      changesList.innerHTML = '<li>No specific changes listed.</li>';
+    } else {
+      changes.forEach(c => {
+        const li = document.createElement('li');
+        li.textContent = c;
+        changesList.appendChild(li);
+      });
+    }
+
+    // Tests
+    const testsList = document.getElementById('result-tests');
+    testsList.innerHTML = '';
+    const tests = Array.isArray(data.tests) ? data.tests : [];
+    if (tests.length === 0) {
+      testsList.innerHTML = '<div style="color:var(--muted);font-size:12px;padding:4px 0">No test suggestions.</div>';
+    } else {
+      tests.forEach(t => {
+        const div = document.createElement('div');
+        div.className = 'test-item';
+        div.textContent = t;
+        testsList.appendChild(div);
+      });
+    }
+
+    document.getElementById('results').style.display = 'block';
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function copyPolicy() {
+    const text = document.getElementById('result-fixed-policy').textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.textContent = 'Copied!';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = 'Copy';
+        btn.classList.remove('copied');
+      }, 2000);
+    });
+  }
+
+  function showError(msg) {
+    const box = document.getElementById('error-box');
+    box.textContent = '⚠ ' + msg;
+    box.style.display = 'block';
+  }
+
+  function setLoading(on) {
+    document.getElementById('loading').style.display = on ? 'flex' : 'none';
+    document.getElementById('debug-btn').disabled = on;
+    document.getElementById('debug-btn').textContent = on ? 'Analyzing...' : 'Debug with AI';
+  }
+</script>
+
+</body>
+</html>
